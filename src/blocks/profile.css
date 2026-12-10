@@ -11,6 +11,29 @@
   border-radius: 8px;
 }
 
+
+.profile__avatar-btn{
+    position:absolute;
+    height:100%;
+    width:100%;
+    border:none;
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+   visibility:hidden;
+    color: #212121;
+    opacity: 70%;
+}
+
+.profile__avatar-container{
+position:relative;
+}
+
+.profile__avatar-container:hover .profile__avatar-btn{
+  visibility:visible;
+}
+
+
 .profile__column {
   display: flex;
   flex-direction: column;
@@ -100,6 +123,14 @@
     height: 80px;
     width: 80px;
     margin: 0 0 12px;
+  }
+
+  .profile__avatar-btn{
+    visibility:visible;
+  }
+
+  .profile__avatar-btn::after{
+    content: "";
   }
 
   .profile__description {
