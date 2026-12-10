@@ -1,3 +1,10 @@
+import { enableValidation, settings, disableButton } from "../scripts/validation.js";
+import "./index.css";
+import {setButtonText} from "../../utils/helpers.js";
+import Api from "../../utils/Api.js";
+
+let currentUserId;
+
 const initialCards = [
   {
     name: "Val Thorens",
@@ -29,6 +36,38 @@ const initialCards = [
   },
 ];
 
+const api = new Api({
+  baseUrl: "https://around-api.en.tripleten-services.com/v1",
+  headers: {
+   authorization: "5780998f-4b45-4e99-a231-5d29d4ea037b",
+    "Content-Type": "application/json"
+  }
+});
+
+api.getAppInfo()
+.then(([cardsArray, userObject]) =>{
+cardsArray.forEach(function (item) {
+  console.log(item);
+  const cardElement = getCardElement(item);
+  cardList.append(cardElement)
+})
+})
+.catch((err) =>{
+  console.error(`Error: ${err}`)
+});
+
+api.getUserInfo()
+.then((userData)=>{
+  console.log(userData.avatar);
+profileAvatarElement.src = userData.avatar;
+profileNameElement.textContent = userData.name;
+profileDescriptionElement.textContent = userData.about;
+currentUserId = userData._id;
+}).catch((err) =>{
+  console.error(`Error: ${err}`)
+});
+
+
 const editProfileBtn = document.querySelector(".profile__edit-btn");
 const editProfileModal = document.querySelector("#edit-profile-modal");
 const editProfileCloseBtn = editProfileModal.querySelector(".modal__close-btn");
@@ -46,6 +85,7 @@ const profileDescriptionElement = document.querySelector(
   ".profile__description"
 );
 
+
 const cardSubmitBtn = newPostModal.querySelector(".modal__submit-btn");
 
 const newPostFormElement = document.forms["modal__form"];
@@ -53,6 +93,21 @@ const newPostFormElement = document.forms["modal__form"];
 const newPostImageInput = newPostModal.querySelector("#card__image-input");
 const newPostCaptionInput = newPostModal.querySelector("#card__caption-input");
 
+const avatarModal = document.querySelector("#avatar-modal");
+const avatarForm = avatarModal.querySelector(".modal__form");
+const avatarInput = avatarModal.querySelector("#profile-avatar-input");
+
+const profileAvatarElement = document.querySelector(
+  ".profile__avatar");
+ const profileAvatarBtn = document.querySelector(".profile__avatar-btn");
+ const profileAvatarCloseBtn = avatarModal.querySelector(".modal__close-btn");
+
+let selectedCard;
+let selectedCardId;
+
+
+const deleteModal = document.querySelector("#delete-modal");
+const deleteForm = deleteModal.querySelector(".modal__form");
 
 
 const modals = document.querySelectorAll(".modal");
@@ -72,6 +127,59 @@ modals.forEach((modal) => {
   }
 };
 
+function handleDeleteCard(cardElement, cardId) {
+  selectedCard = cardElement;
+  selectedCardId = cardId;
+  openModal(deleteModal);
+}
+
+function handleCreateSubmit(evt){
+  evt.preventDefault();
+   api.createInfo({name: newPostCaptionInput.value,
+     link: newPostImageInput.value })
+   .then((cardData)=>{
+const cardElement= getCardElement(cardData);
+cardList.prepend(cardElement);
+closeModal(newPostModal);
+evt.target.reset();
+   })
+   .catch((err)=>{
+    console.error(`Error: ${err}`);
+   });
+}
+
+function handleDeleteSubmit(evt){
+  evt.preventDefault();
+  api.deleteInfo(selectedCardId)
+  .then(()=>{
+    selectedCard.remove();
+    closeModal(deleteModal);
+  })
+  .catch((err)=>{
+    console.error(`Error: ${err}`);
+  });
+}
+  function handleLike(evt, cardId){
+  const isLiked = evt.target.classList.contains("card__like-btn_active");
+  if (isLiked) {
+    api.removeLike(cardId)
+    .then((data)=>{
+      evt.target.classList.toggle("card__like-btn_active", data.isLiked);
+      console.log(data);
+    })
+    .catch((err)=>{
+      console.error(`Error: ${err}`);
+    });
+  }else {
+    api.addLike(cardId)
+    .then((data)=>{
+      evt.target.classList.toggle("card__like-btn_active", data.isLiked);
+      console.log(data);
+    })
+    .catch((err)=>{
+      console.error(`Error: ${err}`);
+    });
+  }}
 
  function openModal(modal) {
   modal.classList.add("modal_is-opened")
@@ -81,8 +189,9 @@ modals.forEach((modal) => {
 
 
  function closeModal(modal) {
+  if (!modal) return;
   modal.classList.remove("modal_is-opened");
-document.removeEventListener('keydown', handleEscape)
+  document.removeEventListener('keydown', handleEscape);
  };
 
 
@@ -107,18 +216,24 @@ function getCardElement(data) {
   const cardElement = cardTemplate.cloneNode(true);
   const cardTitle = cardElement.querySelector(".card__title");
   const cardImage = cardElement.querySelector(".card__image");
+  console.log(data);
   cardImage.src = data.link;
   cardImage.alt = data.name;
   cardTitle.textContent = data.name;
+
   const cardLikeBtn = cardElement.querySelector(".card__like-btn");
-  cardLikeBtn.addEventListener("click", () => {
-    cardLikeBtn.classList.toggle("card__like-btn_active");
+  cardLikeBtn.addEventListener("click", (evt) => {
+  handleLike(evt, data._id);
   });
+ const isLiked = data.isLiked;
+cardLikeBtn.classList.toggle("card__like-btn_active", isLiked); 
 
   const cardDeleteBtn = cardElement.querySelector(".card__delete-btn");
-  cardDeleteBtn.addEventListener("click", () => {
-    cardElement.remove();
-  });
+  cardDeleteBtn.addEventListener("click",(evt) =>{
+     handleDeleteCard(cardElement , data._id);
+    setButtonText(cardDeleteBtn, true, "Deleting...", "Delete")}
+);
+  
 
   cardImage.addEventListener("click", () => {
     previewImage.src = data.link;
@@ -128,8 +243,6 @@ function getCardElement(data) {
   });
 
   return cardElement;
-
-
 }
 
 editProfileBtn.addEventListener("click", function () {
@@ -140,8 +253,30 @@ editProfileBtn.addEventListener("click", function () {
 
 editProfileCloseBtn.addEventListener("click", function () {
   closeModal(editProfileModal);
-
 });
+
+/* Select avatar button and add an event listener to open the edit profile modal when clicked */
+profileAvatarBtn.addEventListener("click", function () {
+ openModal(avatarModal);
+});
+
+profileAvatarCloseBtn.addEventListener("click", function(){
+  closeModal(avatarModal);
+})
+
+function handleAvatarSubmit(evt) {
+  evt.preventDefault();
+  api.editAvatarInfo(avatarInput.value)
+  .then((data) =>{
+    //console.log(data);
+    profileAvatarElement.src = data.avatar;
+    console.log(data.avatar);
+  })
+  .catch((err) =>{
+    console.error(`Error: ${err}`)
+  });
+}
+
 
 newPostBtn.addEventListener("click", function () {
   openModal(newPostModal);
@@ -158,29 +293,29 @@ newPostCloseBtn.addEventListener("click", function () {
 });
 
 function handleProfileFormElementSubmit(evt) {
-  evt.preventDefault();
-  profileNameElement.textContent = nameInput.value;
-  profileDescriptionElement.textContent = descriptionInput.value;
+  const submitBtn = evt.submitter;
+ // submitBtn.textContent = "Saving...";
+setButtonText(submitBtn, true, "Saving...", "Save");
+evt.preventDefault();
+  api.editUserInfo({name: nameInput.value, about: descriptionInput.value})
+.then((data) => {
+   profileNameElement.textContent =data.name;
+  profileDescriptionElement.textContent = data.about;
   closeModal(editProfileModal);
+})
+.catch(console.error)
+.finally(() =>{
+  // submitBtn.textContent = "Save";
+  setButtonText(submitBtn, false, "Saving...", "Save");
+});
    profileFormElement.reset();
 }
 
+//set Loading text for submit button
+
 newPostFormElement.addEventListener("submit", function (evt) {
-  evt.preventDefault();
-
-  const cardElement = getCardElement({
-    name: newPostCaptionInput.value,
-    link: newPostImageInput.value,
-  });
-  cardList.prepend(cardElement);
- disableButton(cardSubmitBtn, settings);
-  evt.target.reset();
-  closeModal(newPostModal);
+  handleCreateSubmit(evt);
 });
-
+deleteForm.addEventListener("submit",handleDeleteSubmit);
 profileFormElement.addEventListener("submit", handleProfileFormElementSubmit);
-
-initialCards.forEach(function (item) {
-  const cardElement = getCardElement(item);
-  cardList.append(cardElement);
-});
+avatarForm.addEventListener("submit", handleAvatarSubmit);
