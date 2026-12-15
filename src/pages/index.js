@@ -2,12 +2,11 @@ import {
   enableValidation,
   settings,
   disableButton,
+  resetValidation,
 } from "../scripts/validation.js";
 import "./index.css";
 import { setButtonText } from "../utils/helpers.js";
 import Api from "../utils/Api.js";
-
-
 
 const initialCards = [
   {
@@ -63,8 +62,6 @@ api
   .catch((err) => {
     console.error(`Error: ${err}`);
   });
-
-
 
 const editProfileBtn = document.querySelector(".profile__edit-btn");
 const editProfileModal = document.querySelector("#edit-profile-modal");
@@ -147,9 +144,9 @@ function handleCreateSubmit(evt) {
 }
 
 function handleDeleteSubmit(evt) {
-   evt.preventDefault();
-    const deleteBtn = selectedCard.querySelector(".card__delete-btn");
-      setButtonText(deleteBtn, true, "Deleting...", "Delete");
+  evt.preventDefault();
+  const deleteBtn = evt.submitter;
+  setButtonText(deleteBtn, true, "Deleting...", "Delete");
   api
     .deleteInfo(selectedCardId)
     .then((cardData) => {
@@ -157,10 +154,11 @@ function handleDeleteSubmit(evt) {
       closeModal(deleteModal);
     })
     .catch((err) => {
-      setButtonText(deleteBtn, false, "Deleting...", "Delete");
       console.error(`Error: ${err}`);
-    });
+    })
+    .finally(() => setButtonText(deleteBtn, false, "Deleting...", "Delete"));
 }
+
 function handleLike(evt, cardId) {
   const isLiked = evt.target.classList.contains("card__like-btn_active");
   if (isLiked) {
@@ -168,7 +166,6 @@ function handleLike(evt, cardId) {
       .removeLike(cardId)
       .then((data) => {
         evt.target.classList.toggle("card__like-btn_active", data.isLiked);
-        console.log(data);
       })
       .catch((err) => {
         console.error(`Error: ${err}`);
@@ -178,11 +175,23 @@ function handleLike(evt, cardId) {
       .addLike(cardId)
       .then((data) => {
         evt.target.classList.toggle("card__like-btn_active", data.isLiked);
-        console.log(data);
       })
       .catch((err) => {
         console.error(`Error: ${err}`);
       });
+  }
+}
+
+function renderLoading(
+  isLoading,
+  buttonElement,
+  loadingText = "Saving...",
+  defaultText = "Save",
+) {
+  if (isLoading) {
+    buttonElement.textContent = loadingText;
+  } else {
+    buttonElement.textContent = defaultText;
   }
 }
 
@@ -204,10 +213,10 @@ const cardList = document.querySelector(".cards__list");
 
 const previewModal = document.querySelector("#preview-modal");
 const previewCloseModalBtn = previewModal.querySelector(".modal__close-btn");
-
+const previewCaption = previewModal.querySelector(".modal__caption");
 const previewImage = previewModal.querySelector(".modal__image");
 
-function getCardElement(data , userId) {
+function getCardElement(data, userId) {
   const cardElement = cardTemplate.cloneNode(true);
   const cardTitle = cardElement.querySelector(".card__title");
   const cardImage = cardElement.querySelector(".card__image");
@@ -220,8 +229,10 @@ function getCardElement(data , userId) {
     handleDeleteCard(cardElement, data._id);
   });
   const isOwnCard = userId === data.owner;
-  if (!isOwnCard) {cardDeleteBtn.remove();};
-const isLiked = data.isLiked;
+  if (!isOwnCard) {
+    cardDeleteBtn.remove();
+  }
+  const isLiked = data.isLiked;
   const cardLikeBtn = cardElement.querySelector(".card__like-btn");
   cardLikeBtn.addEventListener("click", (evt) => {
     handleLike(evt, data._id);
@@ -242,10 +253,12 @@ editProfileBtn.addEventListener("click", function () {
   openModal(editProfileModal);
   nameInput.value = profileNameElement.textContent;
   descriptionInput.value = profileDescriptionElement.textContent;
+  resetValidation(editProfileModal.querySelector(".modal__form"));
 });
 
 profileAvatarBtn.addEventListener("click", function () {
   openModal(avatarModal);
+  resetValidation(avatarModal.querySelector(".modal__form"));
 });
 
 function handleAvatarSubmit(evt) {
@@ -266,17 +279,19 @@ newPostBtn.addEventListener("click", function () {
   openModal(newPostModal);
 });
 
-const closeButtons = document.querySelectorAll(".modal__close-btn");
+const closeButtons = document.querySelectorAll(
+  ".modal__close-btn",
+  ".modal__cancel-btn",
+);
 closeButtons.forEach((button) => {
   const popup = button.closest(".modal");
   button.addEventListener("click", () => closeModal(popup));
 });
 
-
 function handleProfileFormElementSubmit(evt) {
+  evt.preventDefault();
   const submitBtn = evt.submitter;
   setButtonText(submitBtn, true, "Saving...", "Save");
-  evt.preventDefault();
   api
     .editUserInfo({ name: nameInput.value, about: descriptionInput.value })
     .then((data) => {
@@ -290,14 +305,8 @@ function handleProfileFormElementSubmit(evt) {
     });
 }
 
-function resetValidation(formElement){
-  const inputList = Array.from(formElement.querySelectorAll(settings.inputSelector));
-  const buttonElement = formElement.querySelector(settings.submitButtonSelector);
-  inputList.forEach((inputElement) => {
-    hideInputError(formElement, inputElement, settings);
-  });
-  disableButton(buttonElement, settings);
-}
+resetValidation(newPostModal.querySelector(".modal__form"));
+enableValidation(settings);
 
 newPostFormElement.addEventListener("submit", function (evt) {
   handleCreateSubmit(evt);
