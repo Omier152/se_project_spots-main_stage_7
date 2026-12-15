@@ -4,6 +4,12 @@ class Api{
         this._headers = headers;
     }
 
+      _checkResponse(res){
+  if(res.ok){
+return res.json();
+  } return Promise.reject(`Error : ${res.status}`)
+}
+
     getAppInfo(){
         return Promise.all([this.getInitialCards() , this.getUserInfo()]);
     }
@@ -12,22 +18,14 @@ class Api{
    return fetch (`${this._baseUrl}/cards` , {
      headers: this._headers
     }).
-    then(res => {
-        if (res.ok) {
-            return res.json()
-        }return Promise.reject(`Error : ${res.status}`);
-    })
+    then(this._checkResponse);
 }
 
 getUserInfo(){
     return fetch (`${this._baseUrl}/users/me` ,
     {method : "GET" ,
     headers:this._headers
-    }).then(res => {
-        if (res.ok) {
-            return res.json()
-        }return Promise.reject(`Error : ${res.status}`);
-    })
+    }).then(this._checkResponse);
 }
 
  editUserInfo({ name, about }) {
@@ -39,11 +37,7 @@ getUserInfo(){
         name,
         about,
       }),
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
   }
 
   createInfo({name, link}) {
@@ -55,11 +49,7 @@ getUserInfo(){
         name,
         link,
       }),
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
   }
 
    editAvatarInfo(avatar) {
@@ -70,51 +60,30 @@ getUserInfo(){
       body: JSON.stringify({
         avatar,
       }),
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
   }
 
  deleteInfo(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}`, {
       method: "DELETE",
       headers: this._headers,
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
+
   }
 
  addLike(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}/likes`, {
       method: "PUT",
       headers: this._headers,
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
   }
 
  removeLike(cardId) {
     return fetch(`${this._baseUrl}/cards/${cardId}/likes`, {
       method: "DELETE",
       headers: this._headers,
-    }).then(res => {
-      if (res.ok) {
-        return res.json()}
-        return Promise.reject(`Error : ${res.status}`);
-    });
+    }).then(this._checkResponse);
   }
-
-_handleServerResponse(res){
-    if(res.ok){
-        return res.json();
-    }return Promise.reject(`Error : ${res.status}`)
-}
 }
 
 export default Api;
