@@ -49,6 +49,7 @@
 }
 
 .modal__close-btn_type_preview {
+  filter:invert(1);
   top: 0;
   right: -52.5px;
   color: #fff;
@@ -75,7 +76,21 @@
 
 .modal__form {
   display: flex;
-  flex-direction: column;
+    flex-direction: row;
+    margin: 0 auto;
+    gap: 20px;
+    justify-content: center;
+}
+
+.modal__delete-form{
+  flex-direction: row; 
+gap: 20px; 
+}
+
+.modal__submit-btn.modal__cancel-btn { 
+background-color:#212121; 
+color: white; 
+border: 1px solid #212121; 
 }
 
 .modal__label {
@@ -105,7 +120,7 @@
 }
 
 .modal__input_type_error{
-border:1px solid rgba(225,0,0 0.6);
+border:1px solid rgba(255,0,0,0.6);
 }
 
 .modal__input:hover {
@@ -141,6 +156,11 @@ opacity: 0.7;
   line-height: 100%;
   font-size: 16px;
   font-weight: 500;
+}
+
+.modal__delete-btn {
+  background-color:#FF3333;
+  color:black;
 }
 
 .modal__submit-btn:hover {
