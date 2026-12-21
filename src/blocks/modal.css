@@ -76,16 +76,20 @@
 
 .modal__form {
   display: flex;
-  flex-direction: column;
+    flex-direction: row;
+    margin: 0 auto;
+    gap: 20px;
+    justify-content: center;
 }
+
 .modal__delete-form{
   flex-direction: row; 
 gap: 20px; 
 }
 
 .modal__submit-btn.modal__cancel-btn { 
-background-color: #fff; 
-color: #212121; 
+background-color:#212121; 
+color: white; 
 border: 1px solid #212121; 
 }
 
@@ -155,7 +159,8 @@ opacity: 0.7;
 }
 
 .modal__delete-btn {
-  background-color: #FF0000;
+  background-color:#FF3333;
+  color:black;
 }
 
 .modal__submit-btn:hover {

@@ -50,7 +50,7 @@ const api = new Api({
 api
   .getAppInfo()
   .then(([cardsArray, userObject]) => {
-    const currentUserId = userObject._id;
+   currentUserId = userObject._id;
     profileNameElement.textContent = userObject.name;
     profileDescriptionElement.textContent = userObject.about;
     profileAvatarElement.src = userObject.avatar;
@@ -99,6 +99,7 @@ const profileAvatarCloseBtn = avatarModal.querySelector(".modal__close-btn");
 
 let selectedCard;
 let selectedCardId;
+ let currentUserId;
 
 const deleteModal = document.querySelector("#delete-modal");
 const deleteForm = deleteModal.querySelector(".modal__form");
@@ -127,19 +128,25 @@ function handleDeleteCard(cardElement, cardId) {
 
 function handleCreateSubmit(evt) {
   evt.preventDefault();
+  const submitBtn = evt.submitter;
+  setButtonText(submitBtn, true, "Saving...", "Save");
   api
     .createInfo({
       name: newPostCaptionInput.value,
       link: newPostImageInput.value,
     })
     .then((cardData) => {
-      const cardElement = getCardElement(cardData);
+      const cardElement = getCardElement(cardData, currentUserId);
       cardList.prepend(cardElement);
       closeModal(newPostModal);
       evt.target.reset();
+      submitBtn.disabled = true;
     })
     .catch((err) => {
       console.error(`Error: ${err}`);
+    })
+    .finally (( ) => {
+      setButtonText(submitBtn, false, "Save", "Save");
     });
 }
 
@@ -220,7 +227,6 @@ function getCardElement(data, userId) {
   const cardElement = cardTemplate.cloneNode(true);
   const cardTitle = cardElement.querySelector(".card__title");
   const cardImage = cardElement.querySelector(".card__image");
-  console.log(data);
   cardImage.src = data.link;
   cardImage.alt = data.name;
   cardTitle.textContent = data.name;
@@ -263,15 +269,19 @@ profileAvatarBtn.addEventListener("click", function () {
 
 function handleAvatarSubmit(evt) {
   evt.preventDefault();
+    const submitBtn = evt.submitter;
+  setButtonText(submitBtn, true, "Saving...", "Save");
   api
     .editAvatarInfo(avatarInput.value)
     .then((data) => {
       profileAvatarElement.src = data.avatar;
-      console.log(data.avatar);
       closeModal(avatarModal);
     })
     .catch((err) => {
       console.error(`Error: ${err}`);
+    })
+    .finally (() => {
+      setButtonText(submitBtn, false, "Save", "Save");
     });
 }
 
@@ -280,9 +290,8 @@ newPostBtn.addEventListener("click", function () {
 });
 
 const closeButtons = document.querySelectorAll(
-  ".modal__close-btn",
-  ".modal__cancel-btn",
-);
+  ".modal__close-btn ,.modal__cancel-btn");
+  
 closeButtons.forEach((button) => {
   const popup = button.closest(".modal");
   button.addEventListener("click", () => closeModal(popup));
@@ -301,7 +310,7 @@ function handleProfileFormElementSubmit(evt) {
     })
     .catch(console.error)
     .finally(() => {
-      setButtonText(submitBtn, false, "Saving...", "Save");
+      setButtonText(submitBtn, false, "Save", "Save");
     });
 }
 
